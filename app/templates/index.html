@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pitch Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    @keyframes shimmer {
+      0%   { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fade-up 0.5s ease-out both; }
+    .spinner {
+      border: 3px solid rgba(0,0,0,0.12);
+      border-top-color: #fff;
+      border-radius: 50%;
+      width: 20px; height: 20px;
+      animation: spin 0.6s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-50 via-violet-50 to-fuchsia-50 text-slate-900">
+
+  <!-- ─── LANDING VIEW ─── -->
+  <div id="landing" class="min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-2xl">
+      <div class="text-center mb-10">
+        <div class="inline-flex items-center gap-2 bg-white/80 text-indigo-700 text-xs font-medium px-3 py-1 rounded-full mb-4 border border-indigo-100 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z"/>
+          </svg>
+          AI-Powered Storyboarding
+        </div>
+        <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight mb-3 text-slate-900">
+          Pitch <span class="text-indigo-600">Visualizer</span>
+        </h1>
+        <p class="text-slate-600 max-w-md mx-auto">
+          Describe your idea in a few sentences and watch it transform into a visual storyboard.
+        </p>
+      </div>
+
+      <!-- Form Card -->
+      <form id="pitch-form"
+            class="bg-white/90 backdrop-blur rounded-2xl p-6 sm:p-8 shadow-2xl shadow-indigo-900/10 border border-indigo-100">
+
+        <label for="pitch-text" class="block text-sm font-medium text-gray-700 mb-2">Your Pitch</label>
+        <textarea
+          id="pitch-text" name="text" rows="5" required minlength="30" maxlength="1000"
+          placeholder="e.g. A customer struggled with a slow analytics dashboard. Our tool cut load times by 10x. Now teams make faster decisions and close deals sooner."
+          class="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-gray-900
+                 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900/10
+                 focus:border-gray-400 transition resize-none"
+        ></textarea>
+        <p class="text-xs text-gray-400 mt-1.5 mb-6">3-5 sentences work best. Minimum 30 characters.</p>
+
+        <label for="style-select" class="block text-sm font-medium text-gray-700 mb-2">Visual Style</label>
+        <div class="relative mb-8">
+          <select id="style-select" name="style" required
+                  class="w-full appearance-none bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 pr-10
+                         text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10
+                         focus:border-gray-400 transition cursor-pointer">
+            <option value="photorealistic">Photorealistic</option>
+            <option value="digital_art" selected>Digital Art</option>
+            <option value="cartoon">Cartoon</option>
+          </select>
+          <svg class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
+               fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
+          </svg>
+        </div>
+
+        <!-- Black generate button -->
+        <button type="submit" id="generate-btn"
+                class="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:from-indigo-700 active:to-violet-700 disabled:opacity-40
+                       disabled:cursor-not-allowed text-white font-semibold py-3 px-6 rounded-xl
+                       transition-all duration-150 flex items-center justify-center gap-2 shadow-md shadow-indigo-900/30">
+          <svg id="btn-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5
+                     1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909M3.75 21h16.5A2.25 2.25 0 0 0
+                     22.5 18.75V5.25A2.25 2.25 0 0 0 20.25 3H3.75A2.25 2.25 0 0 0 1.5 5.25v13.5A2.25
+                     2.25 0 0 0 3.75 21Z"/>
+          </svg>
+          <span id="btn-text">Generate Storyboard</span>
+          <div id="btn-spinner" class="spinner hidden"></div>
+        </button>
+      </form>
+
+      <!-- Error banner -->
+      <div id="error-banner" class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3 text-center shadow-lg shadow-red-900/5"></div>
+
+      
+    </div>
+  </div>
+
+  <!-- ─── RESULT VIEW ─── -->
+  <div id="result" class="hidden px-4 py-12">
+    <div class="max-w-6xl mx-auto">
+      <div class="text-center mb-10">
+        <button id="back-btn" class="text-slate-500 hover:text-indigo-700 text-sm font-medium transition">&larr; New pitch</button>
+        <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-3 mb-2 text-slate-900">Your Storyboard</h1>
+        <p class="text-slate-600 text-sm">Style: <span id="result-style" class="text-indigo-700 font-medium"></span></p>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex justify-center gap-3 mb-8">
+        <button id="regenerate-btn"
+                class="inline-flex items-center gap-2 bg-white hover:bg-indigo-50 border border-indigo-100
+                       text-slate-700 text-sm font-medium py-2 px-4 rounded-xl transition shadow-lg shadow-indigo-900/10">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0
+                     1.385-1.816A8.96 8.96 0 0 1 12 3c4.032 0 7.444 2.65 8.575 6.3M17.016
+                     14.652a8.96 8.96 0 0 1-12.59 3.049l-1.385 1.816"/>
+          </svg>
+          Regenerate
+        </button>
+        <button id="download-btn"
+                class="inline-flex items-center gap-2 bg-white hover:bg-indigo-50 border border-indigo-100
+                       text-slate-700 text-sm font-medium py-2 px-4 rounded-xl transition shadow-lg shadow-indigo-900/10">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21
+                     18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+          </svg>
+          Download JSON
+        </button>
+      </div>
+
+      <!-- Skeleton loader -->
+      <div id="skeleton-grid" class="hidden grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="bg-white rounded-2xl overflow-hidden shadow-xl shadow-black/8"><div class="skeleton w-full aspect-[3/2]"></div><div class="p-4"><div class="skeleton h-3 w-16 rounded mb-2"></div><div class="skeleton h-3 w-full rounded"></div><div class="skeleton h-3 w-3/4 rounded mt-1"></div></div></div>
+        <div class="bg-white rounded-2xl overflow-hidden shadow-xl shadow-black/8"><div class="skeleton w-full aspect-[3/2]"></div><div class="p-4"><div class="skeleton h-3 w-16 rounded mb-2"></div><div class="skeleton h-3 w-full rounded"></div><div class="skeleton h-3 w-3/4 rounded mt-1"></div></div></div>
+        <div class="bg-white rounded-2xl overflow-hidden shadow-xl shadow-black/8"><div class="skeleton w-full aspect-[3/2]"></div><div class="p-4"><div class="skeleton h-3 w-16 rounded mb-2"></div><div class="skeleton h-3 w-full rounded"></div><div class="skeleton h-3 w-3/4 rounded mt-1"></div></div></div>
+      </div>
+
+      <!-- Real scene cards -->
+      <div id="scenes-grid" class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+  </div>
+
+  <script>
+    const form        = document.getElementById('pitch-form');
+    const textInput   = document.getElementById('pitch-text');
+    const styleInput  = document.getElementById('style-select');
+    const generateBtn = document.getElementById('generate-btn');
+    const btnIcon     = document.getElementById('btn-icon');
+    const btnText     = document.getElementById('btn-text');
+    const btnSpinner  = document.getElementById('btn-spinner');
+    const errorBanner = document.getElementById('error-banner');
+    const landing     = document.getElementById('landing');
+    const result      = document.getElementById('result');
+    const resultStyle = document.getElementById('result-style');
+    const skeletonGrid = document.getElementById('skeleton-grid');
+    const scenesGrid  = document.getElementById('scenes-grid');
+    const backBtn     = document.getElementById('back-btn');
+    const regenBtn    = document.getElementById('regenerate-btn');
+    const downloadBtn = document.getElementById('download-btn');
+
+    let lastPayload = null;
+    let lastResult  = null;
+
+    function setLoading(on) {
+      generateBtn.disabled = on;
+      btnIcon.classList.toggle('hidden', on);
+      btnSpinner.classList.toggle('hidden', !on);
+      btnText.textContent = on ? 'Generating…' : 'Generate Storyboard';
+    }
+
+    function showError(msg) {
+      errorBanner.textContent = msg;
+      errorBanner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      errorBanner.classList.add('hidden');
+    }
+
+    async function downloadImage(url, filename) {
+      try {
+        const resp = await fetch(url);
+        const blob = await resp.blob();
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      } catch {
+        window.open(url, '_blank');
+      }
+    }
+
+    function renderScenes(scenes) {
+      scenesGrid.innerHTML = '';
+      scenes.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl overflow-hidden shadow-xl shadow-indigo-900/10 border border-indigo-100 fade-up';
+        card.style.animationDelay = `${i * 120}ms`;
+        card.innerHTML = `
+          <div class="relative group">
+            <img src="${item.image_url}" alt="Scene ${i + 1}"
+                 class="w-full aspect-[3/2] object-cover bg-gray-100"
+                 onerror="this.src='https://placehold.co/768x512/f3f4f6/9ca3af?text=Scene+${i+1}'" />
+            <button onclick="downloadImage('${item.image_url}', 'scene-${i+1}.png')"
+                    title="Download image"
+                    class="absolute top-3 right-3 bg-white/90 hover:bg-white text-indigo-700
+                           p-2 rounded-lg shadow-md opacity-0 group-hover:opacity-100
+                           transition-opacity duration-200 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                      d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21
+                         18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
+              </svg>
+            </button>
+          </div>
+          <div class="p-5">
+            <span class="text-xs font-semibold text-slate-900 uppercase tracking-wider">Scene ${i + 1}</span>
+            <p class="text-slate-600 text-sm mt-1.5 leading-relaxed">${item.scene}</p>
+            <details class="mt-3">
+              <summary class="text-xs text-gray-400 cursor-pointer hover:text-gray-600 transition">View prompt</summary>
+              <p class="text-xs text-gray-400 mt-1 leading-relaxed">${item.prompt}</p>
+            </details>
+          </div>`;
+        scenesGrid.appendChild(card);
+      });
+    }
+
+    function getApiUrl(path) {
+      // When opened via Live Server (5500), call FastAPI backend directly.
+      if (window.location.port === '5500') {
+        return `http://127.0.0.1:8000${path}`;
+      }
+      return path;
+    }
+
+    async function generate(text, style) {
+      hideError();
+      setLoading(true);
+
+      landing.classList.add('hidden');
+      result.classList.remove('hidden');
+      resultStyle.textContent = style.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+      skeletonGrid.classList.remove('hidden');
+      scenesGrid.innerHTML = '';
+
+      const body = new FormData();
+      body.append('text', text);
+      body.append('style', style);
+
+      try {
+        const res = await fetch(getApiUrl('/api/generate'), { method: 'POST', body });
+        const data = await res.json();
+
+        if (!data.ok) throw new Error(data.error || 'Generation failed');
+
+        lastResult = data;
+        skeletonGrid.classList.add('hidden');
+        renderScenes(data.scenes);
+      } catch (err) {
+        result.classList.add('hidden');
+        landing.classList.remove('hidden');
+        showError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text  = textInput.value.trim();
+      const style = styleInput.value;
+      if (text.length < 30) return showError('Please enter at least 30 characters.');
+      lastPayload = { text, style };
+      generate(text, style);
+    });
+
+    backBtn.addEventListener('click', () => {
+      result.classList.add('hidden');
+      landing.classList.remove('hidden');
+      scenesGrid.innerHTML = '';
+    });
+
+    regenBtn.addEventListener('click', () => {
+      if (!lastPayload) return;
+      generate(lastPayload.text, lastPayload.style);
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      if (!lastResult) return;
+      const blob = new Blob([JSON.stringify(lastResult, null, 2)], { type: 'application/json' });
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement('a');
+      a.href = url;
+      a.download = 'storyboard.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+
+</body>
+</html>
